@@ -1,6 +1,6 @@
 # Zendesk source
 
-The `zendesk` source reads Zendesk Support resources or search results. It is source-only. The caller supplies an authenticated `HttpClient` in `-Connections` with `BaseAddress` set to the API root, such as `https://example.zendesk.com/api/v2/`.
+The `zendesk` source reads Zendesk Support resources or search results. It is source-only. The caller supplies an authenticated `HttpClient` in `$Migration.Connections` or `PreRun` (or `-Connections` from PowerShell) with `BaseAddress` set to the API root, such as `https://example.zendesk.com/api/v2/`.
 
 ## Configuration
 

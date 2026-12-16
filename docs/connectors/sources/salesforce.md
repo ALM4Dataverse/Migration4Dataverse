@@ -1,8 +1,8 @@
 # Salesforce Sales Cloud source
 
-The `salesforce` source reads Salesforce Sales Cloud records through the REST or Bulk API 2.0 query interfaces. It is source-only. The caller supplies an authenticated `System.Net.Http.HttpClient` in `-Connections`; its `BaseAddress` must be the Salesforce instance URL, such as `https://example.my.salesforce.com/`.
+The `salesforce` source reads Salesforce Sales Cloud records through the REST or Bulk API 2.0 query interfaces. It is source-only. The caller supplies an authenticated `System.Net.Http.HttpClient` in `$Migration.Connections` or `PreRun` (or `-Connections` from PowerShell); its `BaseAddress` must be the Salesforce instance URL, such as `https://example.my.salesforce.com/`.
 
-The engine does not create or refresh Salesforce credentials. Configure OAuth, a connected app, or another supported authentication flow in the client before passing it to `Invoke-M4dMigration`, and keep tokens out of step definitions.
+The engine does not create or refresh Salesforce credentials. Configure OAuth, a connected app, or another supported authentication flow in the client before adding it to the connection map, and keep tokens out of step definitions.
 
 ## Configuration
 
@@ -32,7 +32,7 @@ The engine does not create or refresh Salesforce credentials. Configure OAuth, a
 | `TimeoutSeconds` | `100` | Overall REST request timeout. |
 | `MaxPages` | `100000` | Safety limit for REST or Bulk result paging. |
 
-REST reads follow `nextRecordsUrl` until Salesforce reports no next page. The engine removes the Salesforce `attributes` object from each record, sorts records by the configured parent and key properties, and then streams them through the standard JSONL reader. `QueryAll` cannot be combined with `UseBulkApi`.
+REST reads follow `nextRecordsUrl` until Salesforce reports no next page. The engine removes the Salesforce `attributes` object from each record, sorts records by the configured source key, and reads them as migration rows from a temporary JSON Lines file. `QueryAll` cannot be combined with `UseBulkApi`.
 
 Bulk API mode creates a query job, polls it until `JobComplete`, then reads CSV result pages using the `Sforce-Locator` header. Empty CSV values become `null`. Bulk API queries are useful for large extracts, but the connector still materializes the fetched records before the migration reader starts.
 

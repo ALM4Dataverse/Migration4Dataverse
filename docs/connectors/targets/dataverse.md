@@ -10,7 +10,7 @@ The `dataverse` target writes mapped rows through `Rnwood.Dataverse.Data.PowerSh
 | Property | Required | Description |
 |---|---:|---|
 | `Type` | Yes | `dataverse`. |
-| `ConnectionId` | Yes | ID in `-Connections` for a supported connection, or an array of connections to balance operations across identities. |
+| `ConnectionId` | Yes | Key in the migration connection map (`$Migration.Connections` or `PreRun` in the `.m4d` file, or `-Connections` from PowerShell) for a supported connection, or an array of connections to balance operations across identities. |
 | `Table` | Yes | Dataverse logical table name. |
 | `Operation` | No | `Upsert` (default), `Create`, `Update`, `Delete`, or `CreateOrUpdateIfNeeded`. |
 | `BatchSize` | No | Positive fixed batch size, default 10 independently of `Invoke-M4dMigration -BatchSize`; maximum 1,000. An explicit value overrides the default. |
@@ -55,14 +55,14 @@ Notes (`annotation`) and activity attachment (`activitymimeattachment`) targets 
 |---|---|
 | Text, Boolean, number | JSON-compatible `System.String`, `Boolean`, or numeric value |
 | GUID and date/time | GUID string and ISO date/time string |
-| Lookup | The identifier/reference form supported by the upstream `Set-DataverseRecord` contract |
+| Lookup | An explicit reference object with `TableName` and `Id` or `KeyAttributes` (recommended). Scalar lookup values work only with legacy query-based lookup resolution through `Options.LookupColumns` or `Options.NoLookup = $false`. |
 | File/Image or attachment content | `MigrationBinaryValue`; Notes/activity bodies are encoded to Base64 at the upstream cmdlet boundary |
 
 This is the adapter's value contract, not a catalog of Dataverse attribute types. For complete lookup and attribute rules, use the linked upstream write references.
 
 ## Connections and request balancing
 
-Use one authenticated connection or an array under the named `-Connections` slot:
+Use one authenticated connection or an array under the named connection slot in `$Migration.Connections` or `PreRun` (or `-Connections` when calling `Invoke-M4dMigration` from PowerShell):
 
 ```powershell
 $connections = @{
@@ -70,9 +70,9 @@ $connections = @{
 }
 ```
 
-Pool members must target the same Dataverse organization and have the same `MaxRetryCount`. Sources and targets that use the same `ConnectionId` share one in-memory pool; all caller-owned connection objects remain caller-owned. The adapter identifies each member with `WhoAmI` and accounts connections for the same user together.
+Pool members must target the same Dataverse organization and use the same `MaxRetryCount`. Sources and targets that use the same `ConnectionId` share one in-memory pool, and all caller-owned connection objects remain caller-owned. Connections that report the same Dataverse user share one concurrency budget based on the connection's recommended degree of parallelism (falling back to 4); requests are sent to identities with capacity, and callers wait when all identity budgets are full. The pool balances across connections in the slot for both Dataverse sources and targets. Retry and throttle telemetry is diagnostic and does not change concurrency automatically. `MaxDegreeOfParallelism` remains the overall worker ceiling, and `Target.MaxConcurrency` can impose a smaller per-target cap.
 
-The pool groups connections by their `WhoAmI` organization/user identity. Connections with the same identity share one budget. Each identity's limit comes from its connection's `RecommendedDegreesOfParallelism` (falling back to 4 when unavailable); the pool's total budget is the sum of unique identity budgets. Individual service calls are routed to an identity below its limit, preferring the lowest rolling five-minute request-unit use and then the fewest active requests. If all identity budgets are full, the caller waits for capacity. The pool expands nested `ExecuteMultiple` and `ExecuteTransaction` requests, charges recognized `*Multiple` messages by target count, and counts retries as distinct attempts. It does not impose a universal service-protection quota or adapt concurrency based on throughput. This balancing also applies to Dataverse source requests that share the slot.
+See [connection map and history](../../configuration.md#connection-map-and-history) for the concise shared rules, and the [developer architecture guide](../../dev/architecture.md) for request-routing internals.
 
 ## Operations and matching
 
@@ -84,11 +84,11 @@ The pool groups connections by their `WhoAmI` organization/user identity. Connec
 | `Delete` | Uses `Remove-DataverseRecord`. Rows must include `Id` or the target must define `Options.MatchOn`. |
 | `CreateOrUpdateIfNeeded` | Uses the module's create/update path and can skip unchanged updates. Supports `MatchOn` and `LookupColumns`. |
 
-`MatchOn` is an ordered list of one or more alternate-key groups. Each group names fields present in the mapped rows. Upsert uses the mapped alternate-key values; joins that use a Dataverse target as their parent must match one complete ordered group. See [dependencies](../../concepts/dependencies.md#joining-parent-records) for join configuration.
+`MatchOn` is an ordered list of one or more alternate-key groups. Each group names fields present in the mapped rows. In PowerShell, write one group as `,@('new_salesforceid')` (the leading comma keeps it as a single group) and multiple groups as `@(@('emailaddress1'), @('firstname', 'lastname'))`. Upsert uses the mapped alternate-key values; joins that use a Dataverse target as their parent must match one complete ordered group. See [dependencies](../../concepts/dependencies.md#joining-parent-records) for join configuration.
 
 ## Lookup values
 
-For new mappings, emit an explicit Dataverse reference instead of a scalar lookup value:
+For new mappings, emit an explicit Dataverse reference object instead of a scalar lookup value. The adapter resolves explicit references without lookup queries:
 
 ```powershell
 parentcustomerid = @{
@@ -97,7 +97,7 @@ parentcustomerid = @{
 }
 ```
 
-A known record can also be referenced by `{ TableName, Id }`. The adapter enables `Set-DataverseRecord -NoLookup` by default to avoid lookup queries; set `Options.NoLookup = $false` when query-based lookup resolution is required. `Options.LookupColumns` remains available for legacy mappings that contain scalar foreign keys.
+A known record can also be referenced by `{ TableName, Id }`. The adapter enables `Set-DataverseRecord -NoLookup` by default to avoid lookup queries. Set `Options.NoLookup = $false` only when you want query-based lookup resolution for scalar values. `Options.LookupColumns` remains available for legacy mappings that contain scalar foreign keys, but explicit reference objects are recommended for new mappings.
 
 ## Business-logic bypass
 

@@ -1,21 +1,25 @@
 # Start-M4dMigrationDatabaseServer
 
-Starts the local owner for a file-backed migration database and keeps the PowerShell process alive until stopped. The owner is the only Migration4Dataverse process that opens that database; other module processes use same-user local IPC for store operations.
+Use `Start-M4dMigrationDatabaseServer` when several local processes need to share one migration database (a SQLite file), for example a long-running migration, a separate dashboard, and an inspection script. It keeps a local coordinator running for the current operating-system user so those processes can safely read and update the same database. It is not a network database server and does not provide multi-user access or authorization.
 
-## Parameters
+## Use it
 
-| Parameter | Required | Default / validation | Description |
-|---|---:|---|---|
-| `-DatabasePath` | Yes | Non-empty path | File-backed SQLite migration database to own. |
+Start the coordinator in a dedicated PowerShell process and leave it running while other processes use the database:
 
 ```powershell
 Start-M4dMigrationDatabaseServer -DatabasePath './state/migration.sqlite3'
 ```
 
-Start this command in a dedicated PowerShell process and leave it running while clients use the database. Press Ctrl+C only after active runs and other store clients have finished. Stopping the owner while a client is working interrupts its store calls; the run remains recoverable after the owner is restarted.
+| Parameter | Required | Default / validation | Description |
+|---|---:|---|---|
+| `-DatabasePath` | Yes | Non-empty path | Migration database (SQLite file) to share across local processes. |
 
-The owner also starts implicitly when `Invoke-M4dMigration`, `Start-M4dMigrationDashboard`, `Get-M4dMigrationRun`, `Clear-M4dMigrationTargetTuning`, or `New-M4dMigrationJobStore` first opens a database without an existing owner. The implicit owner lives in that caller's process. Starting the explicit server first is recommended when multiple independent processes need a stable owner.
+Press Ctrl+C only after active runs and other clients have finished. Stopping the coordinator while a client is working interrupts its database calls; the run remains recoverable after you restart it.
 
-Schedulers, workers, live connection objects, and PowerShell callbacks remain in their caller processes. The owner centralizes SQLite access only, so multiple distinct run IDs can execute concurrently through the same database. A per-run scheduler lease still prevents two schedulers from owning the same run ID.
+Start this command before launching clients when you want a stable coordinator that is independent of any one dashboard or migration process. Otherwise, the first process that opens a database starts a coordinator implicitly in that process. That happens when `Invoke-M4dMigration`, `Start-M4dMigrationDashboard`, `Get-M4dMigrationRun`, `Clear-M4dMigrationTargetTuning`, or `New-M4dMigrationJobStore` first opens a database with no existing coordinator.
 
-The IPC endpoint is local and restricted to the current operating-system user. It is not a remote database service and does not provide multi-user authorization.
+Multiple distinct run IDs can execute concurrently through the same database. Two processes still cannot own the same run ID at the same time; a run started with the same ID resumes the existing run.
+
+## Advanced note
+
+The coordinator is the only Migration4Dataverse process that opens the database file; other module processes send store operations to it over local inter-process communication. Schedulers, workers, live connection objects, and PowerShell callbacks stay in their own caller processes. The endpoint is local and restricted to the current operating-system user. See the [developer architecture guide](../dev/architecture.md) for storage and ownership internals.

@@ -2,7 +2,7 @@
 
 Binary content is passed through the migration graph as a `MigrationBinaryValue`. Its bytes are staged in a run-scoped directory; queued batches store relative references and metadata rather than Base64 payloads. Mappings may pass a value unchanged, replace it, or use the streaming helpers documented in [`New-M4dMigrationBinaryValue`](../cmdlets/new-migration-binary-value.md).
 
-For the shared type contract and manifestless round-trip behavior with CSV, JSON Lines, and Parquet, see [binary values and sidecar files](../concepts/binary-values-and-sidecars.md).
+For the shared type contract and round-trip behavior without a manifest with CSV, JSON Lines, and Parquet, see [binary values and sidecar files](../concepts/binary-values-and-sidecars.md).
 
 ## Filesystem source and target
 

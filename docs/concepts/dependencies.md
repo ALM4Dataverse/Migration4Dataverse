@@ -1,6 +1,6 @@
 # Dependencies
 
-Migration steps form a directed acyclic graph. `Inputs` defines row flow: it says which step produces the rows a step consumes. A producer can have multiple consumers, and each consumer receives its own bounded work.
+Migration steps form a one-way flow: `Inputs` names the steps that produce the rows a step consumes, and steps cannot form a loop. A producer can have multiple consumers, and each consumer receives its own bounded work.
 
 > [!NOTE]
 > Listing multiple `Inputs` does not join rows by itself. Use keyed inputs for a source-to-source relationship, a `join` step to combine rows, or `DependsOn` when a step only needs to wait for another step to finish.
@@ -75,7 +75,7 @@ Multiple IDs form an all-of barrier. If a required step fails or is cancelled, t
 
 ## Keyed source relationships
 
-Use an object in a source's `Inputs` array when its rows refer to rows from parent **source** steps. `Child` names the field in the child row; `Parent` names the parent's configured `Source.Key`. `RowsPerParent` is optional and requires a fixed child count when set to a positive value.
+Use an object in a source's `Inputs` array when its rows refer to rows from parent **source** steps. For example, an order-lines file often has many rows that belong to each order. Each line has an `OrderId` value that matches the parent order's `Source.Key`; declare that relationship so the engine can group the child rows with their parent rows and release each line as its parent becomes available. `Child` names the field in the child row; `Parent` names the parent's configured `Source.Key`. `RowsPerParent` is optional and requires a fixed child count when set to a positive value (omit it for any number of children, including none).
 
 ```powershell
 @{
@@ -145,6 +145,8 @@ The following Transform receives one nested row; the child and parent are availa
 | `JoinOrder = 'ready'` | Default. Emit a match as soon as its parent row is available; later child rows can be emitted before an earlier unresolved row. |
 | `JoinOrder = 'stable'` | Preserve left-input order; an earlier unresolved key can hold up later matches. |
 
+Use `JoinOrder = 'ready'` for most migrations when child rows can be processed in any order and downstream steps do not depend on their order. Choose `JoinOrder = 'stable'` when output order must follow the left/child input order, for example when a downstream file target needs rows in that sequence; accept that one unresolved key can hold up later matches.
+
 Keys can contain multiple ordered pairs for composite matches. Target parent keys must match one complete ordered `Options.MatchOn` group. Source parent keys must exist and be unique. Null or blank key components never match; inputs do not need to be pre-sorted. Joins can be chained to add further lookups, including dotted paths into an earlier nested row.
 
 ## Append
@@ -163,6 +165,6 @@ Each input should provide the row fields expected by downstream steps. For the c
 
 ## Callback multi-parent prerequisites
 
-Callback steps can declare multiple `Inputs`. Their handler returns `MigrationDependencyOutput` values, and `RequiredBatchIds` lists the parent batches that must succeed before a child batch is released. This is an explicit batch prerequisite; the scheduler does not inspect or join records in callback payloads. See [callback nodes](../configuration.md#callback-nodes).
+Callback steps can declare multiple `Inputs`. A callback's batch handler can return a dependency output whose `RequiredBatchIds` lists parent batches that must finish successfully before the child batch is released. This is only a wait-for-completion rule between batches: the callback still receives and processes its own records, and the engine does not join records for it. See the [callback node reference](../reference.md#callback-node-reference).
 
 `sort` and `merge` are not supported `Invoke-M4dMigration` step types. The migration graph rejects them during configuration validation.

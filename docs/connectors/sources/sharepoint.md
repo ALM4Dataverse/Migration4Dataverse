@@ -1,6 +1,6 @@
 # SharePoint list source
 
-The `sharepoint` source reads SharePoint list items through Microsoft Graph. The caller supplies an authenticated `HttpClient` in `-Connections` with `BaseAddress` set to `https://graph.microsoft.com/v1.0/` and a token that can read the target site, list, and document drive when content is requested.
+The `sharepoint` source reads SharePoint list items through Microsoft Graph. The caller supplies an authenticated `HttpClient` in `$Migration.Connections` or `PreRun` (or `-Connections` from PowerShell) with `BaseAddress` set to `https://graph.microsoft.com/v1.0/` and a token that can read the target site, list, and document drive when content is requested.
 
 ## Configuration
 

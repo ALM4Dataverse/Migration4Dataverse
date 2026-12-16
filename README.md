@@ -4,7 +4,7 @@
 
 # Migration4Dataverse
 
-**A flexible, fast, zero-prerequisite migration engine optimized for Microsoft Dataverse.**
+**A flexible, fast migration engine optimized for Microsoft Dataverse, with a self-contained CLI.**
 
 > [!WARNING]
 > This repository is an early proof of concept, not a production-ready migration product. Review the examples and test them against a non-production environment before using them with real data.
@@ -13,7 +13,7 @@ Migration4Dataverse lets you describe a migration in a readable `.m4d` file and 
 
 Read the versioned documentation at [alm4dataverse.github.io/migration4dataverse](https://alm4dataverse.github.io/migration4dataverse/).
 
-Supported connectors include local files (CSV, JSON Lines, Parquet, Excel, binary, and custom formats), Azure Blob, Amazon S3, Azure Data Lake Storage Gen2, Google Cloud Storage, SQLite, DuckDB, SQL Server, PostgreSQL, MySQL, Oracle, HTTP/OData, Salesforce Sales Cloud, SharePoint, HubSpot, Zendesk, ServiceNow, MongoDB, Dataverse, and custom PowerShell callbacks. A local dashboard can show run progress, outcomes, and optional captured-row lineage.
+Source connectors cover local files (CSV, JSON Lines, Parquet, Excel, binary, and custom formats), Azure Blob, Amazon S3, Azure Data Lake Storage Gen2, Google Cloud Storage, SQLite, DuckDB, SQL Server, PostgreSQL, MySQL, Oracle, MongoDB, SharePoint, Dataverse, and custom PowerShell callbacks. Target connectors cover local files (CSV, JSON Lines, Parquet, binary, and custom formats), the same cloud object stores, SQLite, DuckDB, SQL Server, PostgreSQL, MySQL, Oracle, MongoDB, SharePoint, Dataverse, and custom callbacks. HTTP/OData, Salesforce Sales Cloud, HubSpot, Zendesk, and ServiceNow are source-only connectors. A local dashboard can show run progress, outcomes, and optional captured-row lineage.
 
 ## Why Migration4Dataverse?
 
@@ -21,7 +21,7 @@ Migration4Dataverse is being built as a flexible, fast, and easy-to-install engi
 
 Dataverse migrations are often specific to an organization's data model: each job may need its own mappings, table dependencies, and custom handling. `.m4d` definitions keep that logic transparent and adaptable without asking each project to build its own orchestration and recovery machinery. The format is executable PowerShell, so mappings and callbacks remain easy to review and extend without compiling an extension for each transformation.
 
-The project is designed for the age of AI coding agents as well as human developers: migration files are plain-text, structured, and generated from a complete commented template, making them straightforward to create, inspect, review, and modify. The runtime supplies bounded batching, dependency coordination, persisted run state, checkpoints, and recovery so that those mechanics do not need to be reimplemented in every migration.
+Migration files are plain text and generated from a complete commented template, so they are easy to create, inspect, review, and modify in any editor. The runtime supplies bounded batching, dependency coordination, persisted run state, checkpoints, and recovery so those mechanics do not need to be reimplemented in every migration.
 
 Migrations run locally without SSIS, a separate SQL Server, or an Azure-hosted execution service. Embedded SQLite and DuckDB can provide local staging and SQL-based processing.
 
@@ -44,8 +44,8 @@ Download the executable matching your operating system and CPU architecture from
 # On Linux/macOS, make the downloaded executable runnable.
 chmod +x ./Migration4Dataverse.Cli-linux-x64
 ./Migration4Dataverse.Cli-linux-x64 --help
+# Create a starter file, then edit its $Migration definition before running it.
 ./Migration4Dataverse.Cli-linux-x64 new-file --path ./migration-job.m4d
-./Migration4Dataverse.Cli-linux-x64 run ./migration-job.m4d
 ```
 
 See the [standalone CLI guide](./docs/cli.md) for supported platforms, commands, JSON events, and exit codes.
@@ -70,7 +70,7 @@ Create a commented starter file, edit its `$Migration` definition, and run it:
 ./Migration4Dataverse.Cli-linux-x64 run ./migration-job.m4d --database-path ./migration.sqlite3
 ```
 
-No separate PowerShell, .NET, or module installation is required for these CLI commands. See the [CLI guide](./docs/cli.md) for options and the `.m4d` file contract.
+No separate PowerShell, .NET, or module installation is required for these CLI commands; that zero-prerequisite guarantee applies to running the self-contained CLI, not to optional external setup scripts. See the [CLI guide](./docs/cli.md) for options and the `.m4d` file contract.
 
 To browse supported connectors and graph actions with help, use `m4d get-component --category Source` (or `Target` / `Action`); add `--name file --detailed` for the full guide.
 
@@ -148,9 +148,11 @@ Save this definition as `migration-job.m4d`, then run it with the CLI:
 m4d run ./migration-job.m4d
 ```
 
+The nested array in `MatchOn = ,@('new_salesforceid')` supplies one alternate-key group to match on; the leading comma stops PowerShell from unrolling that single group into separate values. For more than one group, use a normal array of arrays, for example `MatchOn = @(@('emailaddress1'), @('firstname', 'lastname'))`.
+
 The [Dataverse example](./examples/dataverse/example.m4d) shows how a `PreRun` hook loads a saved connection profile.
 
-The `ConnectionId` values in the steps are names, not credentials or open connections. The actual values are passed separately in `-Connections`: here, `files` points to a folder and `crm` is an authenticated Dataverse connection. This keeps runtime connection details separate from the migration definition.
+The `ConnectionId` values in the steps are names, not credentials or open connections. The actual values live in the file's `$Migration.Connections` map or are created by its `PreRun` hook: here, `files` points to a folder and `crm` is an authenticated Dataverse connection. When calling `Invoke-M4dMigration` directly from PowerShell, you can pass a separate map with `-Connections` instead; the CLI uses the connections defined in the `.m4d` file (and those added by `PreRun`). Keeping runtime connection details out of step definitions separates credentials and live objects from the migration logic.
 
 Start with the [migration basics](./docs/concepts/migration-basics.md) for a plain-language overview. The [step configuration guide](./docs/configuration.md) explains the supported graph shape and exact behavior; the [source](./docs/connectors/sources/README.md) and [target](./docs/connectors/targets/README.md) connector guides describe where rows can come from and go. For Dataverse-specific query, write, authentication, and connection options, see the [Dataverse connector guides](./docs/connectors/sources/dataverse.md) and [upstream module documentation](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell).
 
@@ -191,7 +193,7 @@ pwsh ./examples/dataverse/Setup-Example.ps1
 ./Migration4Dataverse.Cli-linux-x64 run ./examples/dataverse/example-sequential.m4d
 ```
 
-The setup uses PowerShell 7.6 or later and the Dataverse PowerShell module because it provisions the connection profile and Dataverse metadata. The self-contained CLI needs no runtime prerequisites to run the migration itself. The Dataverse setup downloads the pinned sample dataset and stores a device-code-authenticated connection profile named `Migration4DataverseExample`. The migration imports nine CSV files and writes records to the configured organization. It also creates or customizes Dataverse tables, alternate keys, and an account File column, so use a test organization and review the setup script before running it. The generated attachment is a separate file referenced from JSONL; the primary example streams it through a mapping that detects MIME type, while the sequential example passes it through unchanged.
+That setup script, not the CLI runtime, has the PowerShell prerequisite: it uses PowerShell 7.6 or later and the Dataverse PowerShell module because it provisions the connection profile and Dataverse metadata. The self-contained CLI needs no runtime prerequisites to run the migration itself. The Dataverse setup downloads the pinned sample dataset and stores a device-code-authenticated connection profile named `Migration4DataverseExample`. The migration imports nine CSV files and writes records to the configured organization. It also creates or customizes Dataverse tables, alternate keys, and an account File column, so use a test organization and review the setup script before running it. The generated attachment is a separate file referenced from JSONL; the primary example streams it through a mapping that detects MIME type, while the sequential example passes it through unchanged.
 
 For sign-in and connection management, see the upstream [authentication guide](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/docs/getting-started/authentication.md), [connections concept](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/docs/core-concepts/connections.md), and [`Get-DataverseConnection` cmdlet reference](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/Rnwood.Dataverse.Data.PowerShell/docs/Get-DataverseConnection.md). The [Dataverse source](./docs/connectors/sources/dataverse.md) and [Dataverse target](./docs/connectors/targets/dataverse.md) guides describe the migration adapter's additional rules.
 

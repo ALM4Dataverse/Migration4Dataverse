@@ -11,7 +11,26 @@ New-M4dMigrationBinaryValue -Bytes <byte[]> -StagingRoot <string> [-FileName <st
 New-M4dMigrationBinaryValue -Base64 <string> -StagingRoot <string> [-FileName <string>] [-ContentType <string>]
 ```
 
-In source callbacks, use `$BinaryContext.StagingRoot`. A regular PowerShell Transform receives `$BinaryContext` as its second argument. A Transform that also receives a connection gets the binary context after that connection. A custom target receives the root as `$Context.BinaryStagingRoot`.
+The engine supplies a staging root to callbacks and scripts through a context object. How you reach it depends on where you are creating the binary value:
+
+| Where you create the value | Callback/script parameters | Staging root expression |
+|---|---|---|
+| Custom source `Callback` | `param($Connection, $Cursor, $PageSize, $StepId, $Path, $BinaryContext)` | `$BinaryContext.StagingRoot` |
+| Transform `Script` with no transform connection | `param($row, $BinaryContext)` | `$BinaryContext.StagingRoot` |
+| Transform `Script` with a connection (`Transform` type `sqlite`, `duckdb`, or `dataverse`) | `param($row, $connection, $BinaryContext)` | `$BinaryContext.StagingRoot` |
+| Custom target `Callback` | `param($Connection, $Records, $Context)` | `$Context.BinaryStagingRoot` |
+
+For example, a plain transform that stages a decoded value can use:
+
+```powershell
+Script = {
+    param($row, $BinaryContext)
+    New-M4dMigrationBinaryValue -Base64 $row.ContentBase64 -StagingRoot $BinaryContext.StagingRoot `
+        -FileName 'attachment.pdf'
+}
+```
+
+Older custom source callbacks that declare only the original five parameters before `$BinaryContext` continue to work; see [upgrade notes](../upgrade-notes.md#custom-source-callbacks) if you are updating one to create binary values.
 
 ## Streaming and transformations
 

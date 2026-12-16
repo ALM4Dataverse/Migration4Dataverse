@@ -12,7 +12,7 @@ The `file` source with `Format.Type = 'excel'` reads rows from an Excel workbook
 | `Path` | Conditional | Workbook filename relative to a `DirectoryInfo`; omit when the connection is a `FileInfo`. |
 | `Key` | Yes | Source property used as the row key. |
 | `Id` | No | Optional source property copied to the row's `Id`. |
-| `ExpectedRecordCount` | No | Positive expected number of records; `0` (default) counts rows by reading the selected sheet. |
+| `ExpectedRecordCount` | No | `0` (default) disables the expected-count check; the connector still counts rows by reading the selected sheet for its progress total. Set a positive value to require that exact count; reading fails if the actual row count differs. |
 | `Format.Options` | No | Workbook, header, column, and type settings. |
 
 ### Format options
@@ -27,7 +27,7 @@ The `file` source with `Format.Type = 'excel'` reads rows from an Excel workbook
 | `SkipEmptyRows` | `true` | Skip rows where every selected cell is empty. |
 | `EmptyValueAsNull` | `true` | Convert empty string cells to `null`. |
 
-Header names must be non-empty and unique. The engine reads the selected sheet, sorts rows by the configured key, and then streams them through the standard JSONL reader. The whole selected sheet is materialized during source initialization, so very large workbooks should be split or exported to CSV/Parquet first.
+Header names must be non-empty and unique. The engine reads the selected sheet, sorts rows by the configured key, and then reads them as migration rows from a temporary JSON Lines file. The whole selected sheet is materialized during source initialization, so very large workbooks should be split or exported to CSV/Parquet first.
 
 | Logical cell value | Type in the PowerShell mapping |
 |---|---|

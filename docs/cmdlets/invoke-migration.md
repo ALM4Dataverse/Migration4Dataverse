@@ -40,7 +40,7 @@ $Migration = @{
 }
 ```
 
-`Steps` is required. `Connections` defaults to an empty hashtable. See [migration step configuration](../configuration.md) for node types and connector options.
+`Steps` is required. `Connections` defaults to an empty hashtable. Live connection objects belong in `$Migration.Connections` or are initialized in `PreRun`; when calling `Invoke-M4dMigration` directly from PowerShell, `-Connections` can also supply the map separately. See [migration step configuration](../configuration.md) for node types and connector options.
 
 `PreRun` and `PostRun` are optional scriptblocks receiving the same context object, with `Path`, `Migration`, `Parameters`, `Connections`, `Result`, `Error`, and `PostRunError` properties. `PreRun` can initialize or replace `context.Connections`. `PostRun` is attempted after pre-run was attempted, including when pre-run or migration execution fails. Both hooks run on every invocation, including previews and resumes. If execution and teardown both fail, the reported exception includes both failures and keeps the migration error primary.
 
@@ -65,6 +65,12 @@ The `.m4d` source is included in the default resume-compatibility hash, so chang
 
 > [!WARNING]
 > A `.m4d` file is executable PowerShell, not a restricted `.psd1` data file. Loading it executes its top-level statements. Only load definitions you trust.
+
+## Error and recovery behavior
+
+By default, a row error stops the run. `-MaxErrorRatePercent` sets a cumulative per-step failed-row percentage threshold (default `0`, range `0..100`), and a step's `ErrorRateThresholdPercent` overrides it. A batch accepted under a threshold finishes as `CompletedWithErrors`, and only dependency outputs emitted by the step continue downstream. Source-reader, exhausted handler, and infrastructure exceptions remain fatal. Handler exceptions are retried up to `-MaxAttempts` (default `5`), and source-reader failures are retried up to `-SourceReadMaxAttempts` (default `3`) from the latest durable source position.
+
+Recovery actions (editing and retrying a row, replaying failed batches, or approving continuation past a failed step) are queued from the dashboard or with [`Invoke-M4dMigrationRecovery`](./migration-inspection-and-recovery.md) and take effect when you rerun `Invoke-M4dMigration` (or `m4d run`) with the same run ID and compatible definition. See [recovery and replay](../concepts/recovery-and-replay.md) for the complete workflow and at-least-once side-effect guidance.
 
 > [!NOTE]
 > The lower-level graph scheduler is an internal engine implementation. `Invoke-M4dMigration` is the supported file-based PowerShell entry point.

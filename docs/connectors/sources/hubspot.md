@@ -1,6 +1,6 @@
 # HubSpot source
 
-The `hubspot` source reads HubSpot CRM objects through the HubSpot CRM API v3. It is source-only. The caller supplies an authenticated `HttpClient` in `-Connections` with `BaseAddress` set to `https://api.hubapi.com/`.
+The `hubspot` source reads HubSpot CRM objects through the HubSpot CRM API v3. It is source-only. The caller supplies an authenticated `HttpClient` in `$Migration.Connections` or `PreRun` (or `-Connections` from PowerShell) with `BaseAddress` set to `https://api.hubapi.com/`.
 
 The connector uses the list endpoint for unfiltered reads and the search endpoint when `FilterGroups` or `Sorts` is configured. Search requests use cursor paging through `paging.next.after`.
 

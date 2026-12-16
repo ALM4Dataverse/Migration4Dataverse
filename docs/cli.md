@@ -96,16 +96,16 @@ All commands exported by the bundled module are available:
 | `Clear-M4dMigrationTargetTuning` | `clear-target-tuning` |
 | `Start-M4dMigrationDatabaseServer` | `start-database-server` |
 | `Start-M4dMigrationDashboard` | `start-dashboard` |
-| `Stop-M4dMigrationDashboard` | `stop-dashboard` |
+| `Stop-M4dMigrationDashboard` | PowerShell-only; use Ctrl+C to stop CLI dashboards |
 | `New-M4dMigrationBinaryValue` | `advanced new-binary-value` |
 | `New-M4dMigrationJobStore` | `advanced new-job-store` |
 | `Complete-M4dMigrationBatch` | `advanced complete-batch` |
 | `Set-M4dMigrationRunStatus` | `advanced set-run-status` |
 | `Invoke-M4dMigrationGraph` | `advanced invoke-graph` |
 
-Every command accepts `--json` to emit newline-delimited JSON events. `run` takes the `.m4d` file path as its positional argument; the CLI does not execute `.ps1` setup scripts. Commands that accept `DatabasePath` expose `--database-path`; lower-level commands under `advanced` that accept the migration store expose the same option and the CLI opens the store for them. Command-specific options follow the PowerShell parameter names in kebab-case. Run a command's `--help` for its options.
+Every command accepts `--json` to emit newline-delimited JSON events. `run` takes the `.m4d` file path as its positional argument; the CLI does not execute `.ps1` setup scripts. Commands that accept `DatabasePath` expose `--database-path`; lower-level commands under `advanced` that accept the migration store expose the same option and the CLI opens the store for them. Command-specific options convert the PowerShell parameter names to kebab-case. Where a PowerShell parameter takes a dictionary or an array of structured values, the CLI option has a `-json` suffix and accepts JSON text, for example `--parameters-json '{"state":0}'` or `--column-filters-json '{"Name":"ACME"}'`. Byte-array parameters use a `-base64` suffix and accept Base64 text, for example `--bytes-base64 ...`; simple string-array options accept multiple values directly. JSON options cannot carry live PowerShell objects such as script blocks; use a `.m4d` file when you need those. Run a command's `--help` for its exact options.
 
-`start-dashboard` starts a standalone dashboard and stays in the foreground until Ctrl+C, then stops it. A dashboard handle is process-local, so `stop-dashboard` is useful when a setup script creates and retains the handle; a separate CLI process cannot stop another process's dashboard.
+`start-dashboard` starts a standalone dashboard in the foreground and keeps it available until you press Ctrl+C, then stops it. `run` starts its own dashboard the same way and stops it when you press Ctrl+C. Dashboard handles belong to the process that started them, so `stop-dashboard` (`Stop-M4dMigrationDashboard`) is only useful inside a PowerShell script that holds the handle returned by `Start-M4dMigrationDashboard`; a separate CLI process cannot stop another process's dashboard. From the CLI, always stop `start-dashboard` or `run` with Ctrl+C.
 
 ## Output and exit codes
 
