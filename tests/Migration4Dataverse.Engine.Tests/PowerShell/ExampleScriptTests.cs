@@ -55,6 +55,7 @@ public sealed class ExampleScriptTests
         var script = File.ReadAllText(scriptPath);
 
         Assert.Contains("https://alm4dataverse.github.io/migration4dataverse/v$Version/", script, StringComparison.Ordinal);
+        Assert.Contains("https://github.com/ALM4Dataverse/Migration4Dataverse/blob/main/LICENSE", script, StringComparison.Ordinal);
         Assert.Contains("https://github.com/ALM4Dataverse/Migration4Dataverse/releases/tag/v$Version", script, StringComparison.Ordinal);
     }
 

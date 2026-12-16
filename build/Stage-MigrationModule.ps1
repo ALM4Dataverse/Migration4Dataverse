@@ -88,6 +88,9 @@ if ($stagedManifest.ModuleVersion -ne $Version) {
 if ($stagedManifest.PrivateData.PSData.ProjectUri -ne "https://alm4dataverse.github.io/migration4dataverse/v$Version/") {
     throw "The staged manifest ProjectUri is not the versioned documentation site URL."
 }
+if ($stagedManifest.PrivateData.PSData.LicenseUri -ne 'https://github.com/ALM4Dataverse/Migration4Dataverse/blob/main/LICENSE') {
+    throw "The staged manifest LicenseUri is not the ALM4Dataverse license URL."
+}
 if ($stagedManifest.PrivateData.PSData.ReleaseNotes -ne "https://github.com/ALM4Dataverse/Migration4Dataverse/releases/tag/v$Version") {
     throw "The staged manifest ReleaseNotes is not the versioned release URL."
 }
