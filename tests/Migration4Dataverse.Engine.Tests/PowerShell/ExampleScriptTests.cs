@@ -43,9 +43,19 @@ public sealed class ExampleScriptTests
         Assert.Contains("RootModule = 'Migration4Dataverse.psm1'", manifest, StringComparison.Ordinal);
         Assert.Contains("ModuleName = 'Rnwood.Dataverse.Data.PowerShell'", manifest, StringComparison.Ordinal);
         Assert.Contains("ModuleVersion = '3.3.0'", manifest, StringComparison.Ordinal);
-        Assert.Contains("ProjectUri = 'https://github.com/rnwood/Migration4Dataverse'", manifest, StringComparison.Ordinal);
-        Assert.Contains("LicenseUri = 'https://github.com/rnwood/Migration4Dataverse/blob/main/LICENSE'", manifest, StringComparison.Ordinal);
-        Assert.Contains("ReleaseNotes = 'https://github.com/rnwood/Migration4Dataverse/releases'", manifest, StringComparison.Ordinal);
+        Assert.Contains("ProjectUri = 'https://alm4dataverse.github.io/migration4dataverse/'", manifest, StringComparison.Ordinal);
+        Assert.Contains("LicenseUri = 'https://github.com/ALM4Dataverse/Migration4Dataverse/blob/main/LICENSE'", manifest, StringComparison.Ordinal);
+        Assert.Contains("ReleaseNotes = 'https://github.com/ALM4Dataverse/Migration4Dataverse/releases'", manifest, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StagingScriptUsesVersionedDocumentationAndReleaseLinks()
+    {
+        var scriptPath = Path.Combine(FindRepositoryRoot(), "build/Stage-MigrationModule.ps1");
+        var script = File.ReadAllText(scriptPath);
+
+        Assert.Contains("https://alm4dataverse.github.io/migration4dataverse/v$Version/", script, StringComparison.Ordinal);
+        Assert.Contains("https://github.com/ALM4Dataverse/Migration4Dataverse/releases/tag/v$Version", script, StringComparison.Ordinal);
     }
 
     [Fact]

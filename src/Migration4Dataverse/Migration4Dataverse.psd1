@@ -46,9 +46,9 @@
     PrivateData = @{
         PSData = @{
             Tags = @('Dataverse', 'Migration', 'PowerShell', 'ETL', 'DataMigration')
-            LicenseUri = 'https://github.com/rnwood/Migration4Dataverse/blob/main/LICENSE'
-            ProjectUri = 'https://github.com/rnwood/Migration4Dataverse'
-            ReleaseNotes = 'https://github.com/rnwood/Migration4Dataverse/releases'
+            LicenseUri = 'https://github.com/ALM4Dataverse/Migration4Dataverse/blob/main/LICENSE'
+            ProjectUri = 'https://alm4dataverse.github.io/migration4dataverse/'
+            ReleaseNotes = 'https://github.com/ALM4Dataverse/Migration4Dataverse/releases'
         }
     }
 }

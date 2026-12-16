@@ -24,7 +24,9 @@ $installTemplate = @'
 <!-- Migration4Dataverse installation instructions: begin -->
 ### Recommended: self-contained CLI (zero prerequisites)
 
-Download the executable for Windows x64/ARM64, Linux x64/ARM64, or macOS ARM64 from the [Migration4Dataverse __VERSION__ release](https://github.com/rnwood/Migration4Dataverse/releases/tag/__TAG__). The CLI bundles its .NET and PowerShell runtimes and required modules; no .NET, PowerShell, or module installation is needed on the target machine.
+Download the executable for Windows x64/ARM64, Linux x64/ARM64, or macOS ARM64 from the [Migration4Dataverse __VERSION__ release](https://github.com/ALM4Dataverse/Migration4Dataverse/releases/tag/__TAG__). The CLI bundles its .NET and PowerShell runtimes and required modules; no .NET, PowerShell, or module installation is needed on the target machine.
+
+Read the [Migration4Dataverse __VERSION__ documentation](https://alm4dataverse.github.io/migration4dataverse/__TAG__/) and the [standalone CLI guide](https://alm4dataverse.github.io/migration4dataverse/__TAG__/cli/).
 
 ```sh
 m4d --help

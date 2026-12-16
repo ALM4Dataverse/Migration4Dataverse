@@ -1,6 +1,6 @@
 # Dataverse Integration Replacement: Initial Plan
 
-**Public repository:** [rnwood/Migration4Dataverse](https://github.com/rnwood/Migration4Dataverse)
+**Public repository:** [ALM4Dataverse/Migration4Dataverse](https://github.com/ALM4Dataverse/Migration4Dataverse)
 
 ## Remaining short-term work
 
