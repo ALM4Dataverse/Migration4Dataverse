@@ -11,6 +11,8 @@
 
 Migration4Dataverse lets you describe a migration in a readable `.m4d` file and run it with the self-contained `m4d` CLI. Source and target connections are supplied separately from the step definitions. The engine handles batching, dependencies, local run history, and recovery.
 
+Read the versioned documentation at [alm4dataverse.github.io/migration4dataverse](https://alm4dataverse.github.io/migration4dataverse/).
+
 Supported connectors include local files (CSV, JSON Lines, Parquet, Excel, binary, and custom formats), Azure Blob, Amazon S3, Azure Data Lake Storage Gen2, Google Cloud Storage, SQLite, DuckDB, SQL Server, PostgreSQL, MySQL, Oracle, HTTP/OData, Salesforce Sales Cloud, SharePoint, HubSpot, Zendesk, ServiceNow, MongoDB, Dataverse, and custom PowerShell callbacks. A local dashboard can show run progress, outcomes, and optional captured-row lineage.
 
 ## Why Migration4Dataverse?
