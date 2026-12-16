@@ -17,6 +17,28 @@
 - When documentation structure or audience boundaries change, keep `docs/README.md` and `docs/dev/README.md` aligned with the available guides.
 - Check relative Markdown links and heading anchors when adding, moving, or renaming documentation. Keep the README's example and contributor links current.
 
+## User documentation style
+
+- Write README, guides, reference pages, CLI docs, connector pages and cmdlet docs for the person
+  completing the migration. Lead with the task and recommended CLI-first path; state prerequisites
+  and expected results plainly, and show copy-and-run examples with placeholders.
+- Use plain language. Expand acronyms and explain necessary technical terms on first use. Keep
+  internal C# types, scheduler/database/lease/cursor details, class and method names, implementation
+  contracts and test notes in `docs/dev/` or an explicit advanced reference instead of user guides.
+- Keep sections short and task-focused. Avoid duplicating connection contracts, concurrency/default
+  tables, recovery rules or CLI options across pages; keep one canonical reference and link to it.
+- Keep README, `docs/`, CLI/help text, examples and landing-page copy consistent. Verify commands,
+  option names, links, heading anchors and examples against the implementation and remove stale or
+  contradictory wording. Do not link user guides to developer-only documentation as the main
+  explanation for a user feature.
+- Keep build, test, packaging and release-maintainer instructions out of user-facing READMEs and
+  overview pages. Put them in `docs/dev/` or release documentation.
+- Package metadata and generated GitHub/PowerShell Gallery release notes must link to the
+  documentation for the matching release tag (for example `/vX.Y.Z/`), not a floating URL.
+- When behavior, defaults, CLI output, connector options or packaging changes, update every affected
+  README, guide, reference, example and release-note generator in the same change, then validate
+  links, anchors, examples and package tests.
+
 ## Release and versioning
 
 - Squash-merged Conventional Commit PR titles drive semantic-release. Use `!` or a `BREAKING CHANGE` footer for major changes.
