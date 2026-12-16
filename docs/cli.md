@@ -7,7 +7,7 @@ The Migration4Dataverse CLI is a single-file executable for Windows x64/ARM64, L
 
 ## Get started
 
-Download the executable matching the operating system and CPU architecture from [GitHub Releases](https://github.com/rnwood/Migration4Dataverse/releases), then make it executable on Unix-like systems if needed:
+Download the executable matching the operating system and CPU architecture from [GitHub Releases](https://github.com/ALM4Dataverse/Migration4Dataverse/releases), then make it executable on Unix-like systems if needed:
 
 ```sh
 chmod +x ./Migration4Dataverse.Cli-linux-x64

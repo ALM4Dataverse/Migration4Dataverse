@@ -38,7 +38,7 @@ Migrations run locally without SSIS, a separate SQL Server, or an Azure-hosted e
 
 ## Recommended: install the standalone CLI
 
-Download the executable matching your operating system and CPU architecture from [GitHub Releases](https://github.com/rnwood/Migration4Dataverse/releases). It includes .NET, PowerShell, Migration4Dataverse, and the Dataverse connector module; no runtime or module installation is needed on the target machine.
+Download the executable matching your operating system and CPU architecture from [GitHub Releases](https://github.com/ALM4Dataverse/Migration4Dataverse/releases). It includes .NET, PowerShell, Migration4Dataverse, and the Dataverse connector module; no runtime or module installation is needed on the target machine.
 
 ```sh
 # On Linux/macOS, make the downloaded executable runnable.

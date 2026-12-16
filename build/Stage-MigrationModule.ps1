@@ -53,15 +53,43 @@ if ($manifestVersionPattern.Matches($manifestContent).Count -eq 0) {
     throw "Could not find ModuleVersion in '$stagedManifestPath'."
 }
 
+function Set-ManifestMetadata {
+    param(
+        [Parameter(Mandatory)][string]$Content,
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][string]$Value
+    )
+
+    $metadataPattern = "(?m)^(\s*)$([regex]::Escape($Name))\s*=\s*'[^']*'"
+    $metadataMatches = [regex]::Matches($Content, $metadataPattern)
+    if ($metadataMatches.Count -ne 1) {
+        throw "Expected exactly one '$Name' entry in the staged manifest."
+    }
+    $metadataMatch = $metadataMatches[0]
+    $escapedValue = $Value.Replace("'", "''")
+    return $Content.Substring(0, $metadataMatch.Index) +
+        "$($metadataMatch.Groups[1].Value)$Name = '$escapedValue'" +
+        $Content.Substring($metadataMatch.Index + $metadataMatch.Length)
+}
+
 $updatedManifestContent = $manifestVersionPattern.Replace(
     $manifestContent,
     "    ModuleVersion = '$Version'",
     1)
+$updatedManifestContent = Set-ManifestMetadata -Content $updatedManifestContent -Name 'ProjectUri' -Value "https://alm4dataverse.github.io/migration4dataverse/v$Version/"
+$updatedManifestContent = Set-ManifestMetadata -Content $updatedManifestContent -Name 'LicenseUri' -Value 'https://github.com/ALM4Dataverse/Migration4Dataverse/blob/main/LICENSE'
+$updatedManifestContent = Set-ManifestMetadata -Content $updatedManifestContent -Name 'ReleaseNotes' -Value "https://github.com/ALM4Dataverse/Migration4Dataverse/releases/tag/v$Version"
 Set-Content -LiteralPath $stagedManifestPath -Value $updatedManifestContent -NoNewline -Encoding utf8
 
 $stagedManifest = Import-PowerShellDataFile -LiteralPath $stagedManifestPath
 if ($stagedManifest.ModuleVersion -ne $Version) {
     throw "The staged manifest version '$($stagedManifest.ModuleVersion)' does not match '$Version'."
+}
+if ($stagedManifest.PrivateData.PSData.ProjectUri -ne "https://alm4dataverse.github.io/migration4dataverse/v$Version/") {
+    throw "The staged manifest ProjectUri is not the versioned documentation site URL."
+}
+if ($stagedManifest.PrivateData.PSData.ReleaseNotes -ne "https://github.com/ALM4Dataverse/Migration4Dataverse/releases/tag/v$Version") {
+    throw "The staged manifest ReleaseNotes is not the versioned release URL."
 }
 
 $requiredDependency = @($stagedManifest.RequiredModules) |
