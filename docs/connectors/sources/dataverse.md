@@ -25,7 +25,7 @@ Source = @{
 }
 ```
 
-`ConnectionId` selects the caller-owned Dataverse connection from `-Connections`; the module is loaded automatically when a typed Dataverse source or target is used. Omit `Path`. The adapter supplies the connection to the upstream command, so do not set a separate connection in `Options`.
+`ConnectionId` selects the caller-owned Dataverse connection from the migration connection map (`$Migration.Connections` in the `.m4d` file or one initialized by `PreRun`; PowerShell callers can use `-Connections`). The module is loaded automatically when a typed Dataverse source or target is used. Omit `Path`. The adapter supplies the connection to the upstream command, so do not set a separate connection in `Options`.
 
 Every returned row must include the configured `Key`. For a root source, key values must be non-empty, unique, and strictly increasing in case-insensitive ordinal order. Set `Id` to the source field containing the GUID when downstream targets need it; `Id` is optional. On resume, the query is rerun and rows through the saved source key are skipped.
 
@@ -107,7 +107,7 @@ See the upstream [`Get-DataverseRecord` help](https://github.com/ALM4Dataverse/R
 
 ## Cds4Sql query
 
-Set `QueryType = 'Cds4Sql'` to run a read-only `SELECT` through `Invoke-DataverseSql`. Use parameters rather than interpolating values into the SQL text, and order the result by the configured source key.
+`Cds4Sql` is Dataverse's read-only SQL query language. Set `QueryType = 'Cds4Sql'` to run a read-only `SELECT` through `Invoke-DataverseSql`. Use parameters rather than interpolating values into the SQL text, and order the result by the configured source key.
 
 ```powershell
 Options = @{
@@ -167,17 +167,18 @@ Source = @{
 }
 ```
 
-Each partition needs a unique, stable `Id`. Its `Options` are merged over the source's `Options`: omitted fields inherit the base value, and supplied fields replace it. All partitions must use the source's `QueryType`, and each query must independently return rows in ascending `Key` order. You are responsible for making the partitions complete and non-overlapping; the adapter detects duplicate keys but cannot detect gaps. For Simple and FetchXML sources, count preflight sums the per-partition counts. Partitioned sources require at least two partitions, and the number of partitions cannot exceed `Invoke-M4dMigration -MaxDegreeOfParallelism`. The migration checkpoints a cursor for every partition, so preserve the partition IDs, filters, and query behavior when resuming a run.
+Each partition needs a unique, stable `Id`. Its `Options` are merged over the source's `Options`: omitted fields inherit the base value, and supplied fields replace it. All partitions must use the source's `QueryType`, and each query must independently return rows in ascending `Key` order. You are responsible for making the partitions a complete, non-overlapping set; the adapter detects duplicate keys but cannot detect gaps. For Simple and FetchXML sources, count preflight sums the per-partition counts. Partitioned sources require at least two partitions, and the number of partitions cannot exceed `Invoke-M4dMigration -MaxDegreeOfParallelism`. The migration checkpoints a cursor for every partition, so preserve the partition IDs, filters, and query behavior for the life of a run.
 
 ## Connection pools and request balancing
 
-`ConnectionId` can resolve to one connection or an array, for example `crm = @($crmAsUserA, $crmAsUserB)`. Pooled connections must belong to the same Dataverse organization and use the same `MaxRetryCount`. The same named pool is shared by typed Dataverse sources and targets.
+A Dataverse source can use one connection or several connections under one `ConnectionId`, for example `crm = @($crmAsUserA, $crmAsUserB)` in `$Migration.Connections` or `PreRun` (or `-Connections` from PowerShell). Pool members must belong to the same Dataverse organization and use the same `MaxRetryCount`.
 
-For a pool, the adapter routes individual Dataverse service calls across members using calculated request units in a rolling five-minute window. Calls to `ExecuteMultiple` and `ExecuteTransaction` are expanded into their nested operations; bulk `*Multiple` requests with a `Targets` collection are charged by target count. `RetrieveMultiple` is a regular single service request. Retries are separate attempts. Each identity has an active-request limit based on its connection's `RecommendedDegreesOfParallelism` (falling back to 4); connections reporting the same Dataverse user share one limit. Only identities below their limit can receive new calls, and callers wait when all identity budgets are full. The adapter does not assume a universal request quota or dynamically change concurrency based on throttle signals; normal retries remain enabled. Pooled Cds4Sql sources must set `MaxDegreeOfParallelism` to `1`; the adapter rejects higher values because the upstream cmdlet's internal parallel requests cannot be individually routed through the pool.
-
-> [!IMPORTANT]
-> If using parallel `Partitions`, ensure the queries form a complete, disjoint set and keep their stable IDs and query behavior unchanged for the life of a run.
+- The same named connection pool is shared by typed Dataverse sources and targets that use that `ConnectionId`.
+- Connections that report the same Dataverse user share one concurrency budget, based on the connection's recommended degree of parallelism (falling back to 4). Requests are sent to identities that still have capacity; callers wait when all identity budgets are full.
+- Pooled `Cds4Sql` sources must set `MaxDegreeOfParallelism = 1`. The adapter rejects higher values because the upstream SQL cmdlet's internal parallel requests cannot be routed individually through the pool.
+- Retry and throttle telemetry is diagnostic; it does not automatically change concurrency. Normal retries remain enabled.
+- For the concise pool rules, see [connection map and history](../../configuration.md#connection-map-and-history); for request-routing internals, see the [developer architecture guide](../../dev/architecture.md).
 
 ## Connections and authentication
 
-Create and authenticate each connection using the upstream module, then place it in `-Connections`. See upstream [`Get-DataverseConnection`](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/Rnwood.Dataverse.Data.PowerShell/docs/Get-DataverseConnection.md), the [connections concept](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/docs/core-concepts/connections.md), and the [authentication guide](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/docs/getting-started/authentication.md).
+Create and authenticate each connection using the upstream module, then add it to the migration connection map (`$Migration.Connections` or `PreRun` in a `.m4d` file, or `-Connections` when calling `Invoke-M4dMigration` from PowerShell). See upstream [`Get-DataverseConnection`](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/Rnwood.Dataverse.Data.PowerShell/docs/Get-DataverseConnection.md), the [connections concept](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/docs/core-concepts/connections.md), and the [authentication guide](https://github.com/ALM4Dataverse/Rnwood.Dataverse.Data.PowerShell/blob/main/docs/getting-started/authentication.md).

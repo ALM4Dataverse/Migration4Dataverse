@@ -1,6 +1,6 @@
 # MongoDB connector
 
-The `mongodb` connector reads documents from a collection and upserts or inserts documents into a target collection. The caller supplies an `IMongoClient` or `IMongoDatabase` in `-Connections`; the engine does not create credentials or dispose the caller's client.
+The `mongodb` connector reads documents from a collection and upserts or inserts documents into a target collection. The caller supplies an `IMongoClient` or `IMongoDatabase` in `$Migration.Connections` or `PreRun` (or with `-Connections` from PowerShell); the engine does not create credentials or dispose the caller's client.
 
 ## Source
 
@@ -35,7 +35,7 @@ $steps = @(
 )
 ```
 
-The source count provider uses `CountDocumentsAsync` with the same filter. A positive `ExpectedRecordCount` takes precedence.
+When no positive `ExpectedRecordCount` is configured, the engine counts matching documents in the collection using the same filter to show a progress total. A positive `ExpectedRecordCount` takes precedence.
 
 | BSON value | Type in the PowerShell mapping |
 |---|---|
@@ -52,7 +52,7 @@ A MongoDB target requires `Target.Table`, which is the target collection name. S
 | Option | Default | Description |
 |---|---:|---|
 | `Database` | `null` | Database name when the connection is an `IMongoClient`. |
-| `KeyColumns` | Empty | Fields used to match an existing document. With keys, each record is upserted with `ReplaceOne(..., IsUpsert = true)`. Without keys, records are inserted. |
+| `KeyColumns` | Empty | Fields used to match an existing document. With keys, each record replaces the matching document or inserts a new one. Without keys, records are inserted. |
 
 Each batch records a replay marker in the `_m4d_batch_ledger` collection. An identical retry is ignored; the same batch identity with different records fails. With no `KeyColumns`, a replayed batch is skipped by the marker, but a crash between document inserts and marker insertion can leave duplicate documents on the next attempt. Use `KeyColumns` for replay-safe writes.
 

@@ -2,7 +2,7 @@
 
 The `sqlite` source executes a read-only SQL query against a database file. Its `ConnectionId` resolves to a `System.IO.FileInfo` naming the database, or a `System.IO.DirectoryInfo` with `Path` naming the database file relative to that directory. The engine creates and owns the SQLite connection and loads the provider automatically. `Options.Query` must be one `SELECT` or `WITH` statement that returns a result set. Rows are streamed from the reader, and column names become record field names. Named `Options.Parameters` are bound as values, not interpolated into SQL.
 
-When no positive `ExpectedRecordCount` is configured, the engine derives the progress count from `Options.Query` by wrapping it in `SELECT COUNT(*) FROM (...)`. This preserves the query's filters, limits, and other row-selection semantics without streaming source records. `Options.CountQuery` may be supplied as an explicit scalar-count override for queries that cannot be wrapped; it receives the same named parameters and its result is checked against the streamed row count.
+When no positive `ExpectedRecordCount` is configured, the engine estimates the progress total by running a `COUNT(*)` query over `Options.Query`. This preserves the query's filters, limits, and other row-selection rules without streaming source records. Supply `Options.CountQuery` as an explicit count query when `Options.Query` cannot be counted that way; it receives the same named parameters and its result is checked against the streamed row count.
 
 ```powershell
 $sourceFile = [System.IO.FileInfo]::new((Join-Path $PWD 'source.sqlite'))
@@ -38,7 +38,7 @@ $Migration = @{
 }
 ```
 
-Save this as a `.m4d` file and run it with `Invoke-M4dMigration -Path ./migration.m4d`.
+Save this as a `.m4d` file and run it with `m4d run ./migration.m4d` (or `Invoke-M4dMigration -Path ./migration.m4d` from PowerShell).
 
 | Option | Default | Description |
 |---|---:|---|

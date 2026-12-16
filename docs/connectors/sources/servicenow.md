@@ -1,6 +1,6 @@
 # ServiceNow source
 
-The `servicenow` source reads records from the ServiceNow Table API. It is source-only. The caller supplies an authenticated `HttpClient` in `-Connections` with `BaseAddress` set to the ServiceNow instance URL, such as `https://example.service-now.com/`.
+The `servicenow` source reads records from the ServiceNow Table API. It is source-only. The caller supplies an authenticated `HttpClient` in `$Migration.Connections` or `PreRun` (or `-Connections` from PowerShell) with `BaseAddress` set to the ServiceNow instance URL, such as `https://example.service-now.com/`.
 
 ## Configuration
 

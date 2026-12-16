@@ -1,8 +1,8 @@
 # Object storage connectors
 
-The `azureblob`, `s3`, `adlsgen2`, and `gcs` connectors read and write object datasets. `Type` selects the storage provider and the required top-level `Format` independently selects serialization. Structured sources list objects under a prefix and feed them through a JSON Lines, CSV, Parquet, or custom reader; targets stage records and upload one complete object. With `Format.Type = 'binary'`, each source object becomes a file-backed `Content` value and each target record is uploaded as a separate object.
+The `azureblob`, `s3`, `adlsgen2`, and `gcs` connectors read and write object datasets. `Type` selects the storage provider and the required top-level `Format` independently selects the file format. Structured sources list objects under a prefix and feed them through a JSON Lines, CSV, Parquet, or custom reader; targets stage records and upload one complete object. With `Format.Type = 'binary'`, each source object becomes a file-backed `Content` value and each target record is uploaded as a separate object.
 
-The caller supplies the live client in `-Connections`; the engine does not create credentials or dispose caller clients.
+The live client belongs in `$Migration.Connections` (or `PreRun`), or in `-Connections` when calling `Invoke-M4dMigration` from PowerShell; the engine does not create credentials or dispose caller clients.
 
 | Type | Connection object | Container/root option |
 |---|---|---|
@@ -126,13 +126,15 @@ Set `Format.Type = 'custom'` to serialize records independently of the object-st
 
 ## Provider details
 
+The caller's credentials need permission to list and read source objects under the chosen prefix and to create and write target objects. Target uploads never overwrite existing objects: each object is created conditionally, and a replay is accepted only when the existing object's stored SHA-256 replay metadata matches the new content.
+
 ### Azure Blob
 
-Use a `BlobContainerClient` directly, or a `BlobServiceClient` with `Options.Container`. Source objects are listed with `GetBlobsAsync` and downloaded to temporary files. Target uploads use `If-None-Match: *` and metadata-based replay detection.
+Use a `BlobContainerClient` directly, or a `BlobServiceClient` with `Options.Container`. Source objects are listed under the prefix and downloaded to temporary files. Target uploads create a new blob only, using a conditional create, and use metadata-based replay detection.
 
 ### Amazon S3
 
-Use an `IAmazonS3` client with `Options.Bucket`. Source listings follow `ListObjectsV2` continuation tokens. Target uploads use a `PutObjectRequest` with `If-None-Match: *` and metadata-based replay detection. Very large single-file uploads are limited by the S3 single-request size; use partitioned outputs for larger datasets.
+Use an `IAmazonS3` client with `Options.Bucket`. Source listings follow the provider's continuation tokens. Target uploads create a new object only, using a conditional create, and use metadata-based replay detection. Very large single-file uploads are limited by the S3 single-request size; use partitioned outputs for larger datasets.
 
 ### Azure Data Lake Storage Gen2
 
@@ -140,6 +142,6 @@ Use a `DataLakeFileSystemClient`, or a `DataLakeServiceClient` with `Options.Fil
 
 ### Google Cloud Storage
 
-Use a `StorageClient` with `Options.Bucket`. Source listings follow the client's paged object enumeration. Target uploads use `IfGenerationMatch = 0` and metadata-based replay detection.
+Use a `StorageClient` with `Options.Bucket`. Source listings follow the client's paged object enumeration. Target uploads create a new object only (the upload succeeds only when no object generation exists) and use metadata-based replay detection.
 
 See [source connectors](./sources/README.md), [target connectors](./targets/README.md), and [migration step configuration](../configuration.md).

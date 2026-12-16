@@ -24,7 +24,7 @@ Target = @{
 
 The callback receives:
 
-1. The connection object from `-Connections`.
+1. The connection object from the migration connection map (`$Migration.Connections` in the `.m4d` file or `PreRun`, or `-Connections` from PowerShell).
 2. The mapped records for the batch. A record has an `Id` when the source defines `Source.Id` or a Transform supplies it; whether it is required depends on the custom target.
 3. A context object with `StepId`, `TableName`, `RunId`, `BatchId`, `Sequence`, `TargetPath`, and `BinaryStagingRoot`. `TargetPath` is the resolved `Target.Path`; when `Path` is omitted it is an empty string.
 
@@ -46,8 +46,6 @@ Mapped binary fields are `MigrationBinaryValue` instances. Open them with `OpenR
 | `Identity` | Yes | — | Stable implementation identity included in resume compatibility. Change it when callback behavior changes. |
 | `Callback` | Yes | — | Scriptblock writing one batch. |
 | `MaxConcurrency` | No | `1` | Positive callback concurrency for the target connection. Steps sharing that target connection must use the same value. Choose a value no greater than the cmdlet's `MaxDegreeOfParallelism`. |
-| `Modules` | No | `[]` | Module names or paths imported into the embedded runspace pool. |
-
-`PageSize` is a source-only option and has no effect on target callbacks.
+| `Modules` | No | `[]` | Module names or paths imported into the migration's isolated PowerShell sessions. |
 
 The callback may execute again if a remote write succeeds but its SQLite completion is not committed. Use `BatchId` or another stable idempotency key so that a retry is safe. Target concurrency is shared among steps that use the same target connector type and connection ID.

@@ -1,6 +1,6 @@
 # File formats
 
-Storage and serialization are configured independently. Use `Type = 'file'` for local files or a provider connector such as `s3`; then select the serialization with a top-level `Format` descriptor. Format-specific settings belong under `Format.Options`, while filesystem and object-storage settings stay on the connector.
+Where a file is stored and how its rows are formatted are configured independently. Use `Type = 'file'` for local files or a provider connector such as `s3`; then choose the file format with a top-level `Format` descriptor. Format-specific settings belong under `Format.Options`, while filesystem and object-storage settings stay on the connector.
 
 ```powershell
 Source = @{
@@ -47,7 +47,7 @@ File sources use a `DirectoryInfo` plus relative `Path` or a `FileInfo` naming t
 
 ## Custom stream callbacks
 
-Custom formats let a migration define serialization without introducing a new storage connector. The callbacks run in the engine's PowerShell runspaces. Source callbacks produce one record at a time; target callbacks receive only the current bounded target batch. The engine does not read or write an entire file into memory.
+Custom formats let a migration define its own file format without introducing a new storage connector. The callbacks run in isolated embedded PowerShell sessions created by the migration engine. Source callbacks produce one record at a time; target callbacks receive only the current bounded target batch. The engine does not read or write an entire file into memory.
 
 ### Custom source
 

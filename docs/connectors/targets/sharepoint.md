@@ -1,6 +1,6 @@
 # SharePoint document target
 
-The `sharepoint` target uploads file-backed content through Microsoft Graph. Supply an authenticated `HttpClient` in `-Connections`, with its base address set to `https://graph.microsoft.com/v1.0/`. The connection must have permission to write to the configured drive and folder. The target is finalized after graph batches have been staged.
+The `sharepoint` target uploads file-backed content through Microsoft Graph. Supply an authenticated `HttpClient` in `$Migration.Connections` or `PreRun` (or `-Connections` from PowerShell), with its base address set to `https://graph.microsoft.com/v1.0/`. The connection must have permission to write to the configured drive and folder. The target is finalized after graph batches have been staged.
 
 `Target.Path` must be omitted. Configure the destination drive and parent folder in `Target.Options`:
 
@@ -14,7 +14,7 @@ The `sharepoint` target uploads file-backed content through Microsoft Graph. Sup
 | `ContentType` | Detected or row value | Optional fixed MIME type overriding the row and binary-value metadata. |
 | `TimeoutSeconds` | `100` | Overall timeout for finalizing the target. |
 
-Each row becomes one document. Uploads stream from staged files and are limited to 250 MiB by Graph's simple-upload endpoint. An existing document is accepted only when downloading and hashing its content confirms it is identical; otherwise the target fails without overwriting it. Larger files require a custom upload-session callback.
+Each row becomes one document. Uploads stream from staged files and are limited to 250 MiB by Graph's simple-upload endpoint. An existing document is accepted only if downloading and hashing its content shows it is identical; otherwise the target fails without overwriting it. Larger files require a custom upload-session callback.
 
 | Logical record field | Accepted .NET type |
 |---|---|

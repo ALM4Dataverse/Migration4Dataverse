@@ -32,7 +32,7 @@ $Migration = @{
 }
 ```
 
-Save this as a `.m4d` file and run it with `Invoke-M4dMigration -Path ./migration.m4d`.
+Save this as a `.m4d` file and run it with `m4d run ./migration.m4d` (or `Invoke-M4dMigration -Path ./migration.m4d` from PowerShell).
 
 | Option | Default | Description |
 |---|---:|---|

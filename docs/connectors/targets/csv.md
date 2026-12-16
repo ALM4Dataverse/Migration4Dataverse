@@ -26,35 +26,24 @@ Target = @{
 
 ## Format options
 
-Defaults are shown below. The source-reader `ColumnTypes` option accepts `string` (default), `bool`/`boolean`, `byte`, `short`/`int16`, `int`/`int32`, `long`/`int64`, `float`/`single`, `double`, `decimal`, `guid`, `date`, `datetime`, `datetimeoffset`, `json`, and `binary`.
+Defaults are shown below. Options marked **Shared** affect both CSV sources and CSV targets with the same meaning; **Target** options apply only when writing. Values written to CSV come from the mapped record values; type conversions such as `ColumnTypes` are configured on the [CSV source page](../sources/csv.md).
 
-| Option | Default | Target behavior |
-|---|---|---|
-| `Delimiter` | `,` | Field separator; must be non-empty. |
-| `Quote` | `"` | One-character quote delimiter. |
-| `Escape` | `"` | One-character escape character. |
-| `Encoding` | `utf-8` | .NET encoding name; UTF encodings and installed code pages are supported. Invalid character sequences fail. |
-| `DetectEncodingFromByteOrderMarks` | `true` | Source-reader option; does not change target encoding. |
-| `EmitByteOrderMark` | `false` | Emit the selected encoding's preamble when enabled. |
-| `HasHeaderRecord` | `true` | Source-reader option; target header output is controlled by `WriteHeaderRecord`. |
-| `WriteHeaderRecord` | `true` | Include one configured column-name header at the beginning of the output file. |
-| `Headers` | `null` | Source-reader option for inputs without a header row. |
-| `Columns` | `null` | Source projection; not a target schema. |
-| `ColumnTypes` | `{}` | Source-reader conversion map only; target output is formatted from the mapped record values. |
-| `BinaryColumns` | `[]` (auto-detect) | When set, restrict sidecar output to these top-level binary fields; each must be included in `ColumnsByStep`. |
-| `NullValues` | `[]` | Source values treated as null. |
-| `NullValue` | `""` | Text written for a null field. |
-| `EmptyFieldAsNull` | `false` | Source-reader null handling. |
-| `Culture` | `InvariantCulture` | Culture used when parsing source CSV; target values are written from their mapped JSON text. |
-| `NewLine` | LF (`\n`) | Output record separator. Allowed: LF, CR, CRLF. |
-| `IgnoreBlankLines` | `true` | Source-reader behavior. |
-| `AllowComments` | `false` | Source-reader comment-line handling. |
-| `Comment` | `#` | One-character source comment marker. |
-| `DetectColumnCountChanges` | `true` | Source-reader field-count validation. |
-| `TrimOptions` | `None` | Parser trim behavior: `None`, `Trim`, or `InsideQuotes`. |
-| `QuoteAllFields` | `false` | Quote every output field. |
-| `ColumnsByStep` | `null` | Required output schema: step ID maps to ordered output field names. |
-| `SourceColumnsByStep` | `null` | Fixture-conversion helper schema; not used by the runtime CSV target. |
+| Option | Default | Applies to | Target behavior |
+|---|---|---|---|
+| `Delimiter` | `,` | Shared | Field separator; must be non-empty. |
+| `Quote` | `"` | Shared | One-character quote delimiter. |
+| `Escape` | `"` | Shared | One-character escape character. |
+| `Encoding` | `utf-8` | Shared | .NET encoding name; UTF encodings and installed code pages are supported. Invalid character sequences fail. |
+| `EmitByteOrderMark` | `false` | Target | Emit the selected encoding's preamble when enabled. |
+| `WriteHeaderRecord` | `true` | Target | Include one configured column-name header at the beginning of the output file. |
+| `BinaryColumns` | `[]` (auto-detect) | Target | When set, restrict sidecar output to these top-level binary fields; each must be included in `ColumnsByStep`. |
+| `NullValue` | `""` | Target | Text written for a null field. |
+| `NewLine` | LF (`\n`) | Target | Output record separator. Allowed: LF, CR, CRLF. |
+| `QuoteAllFields` | `false` | Target | Quote every output field. |
+| `TrimOptions` | `None` | Target | Parser trim behavior: `None`, `Trim`, or `InsideQuotes`. |
+| `ColumnsByStep` | `null` | Target | Required output schema: step ID maps to ordered output field names. |
+
+Source-only options (`DetectEncodingFromByteOrderMarks`, `HasHeaderRecord`, `Headers`, `Columns`, `ColumnTypes`, `NullValues`, `EmptyFieldAsNull`, `Culture`, `IgnoreBlankLines`, `AllowComments`, `Comment`, `DetectColumnCountChanges`) are described on the [CSV source page](../sources/csv.md).
 
 `ConnectionId` must resolve to a `DirectoryInfo` or `FileInfo`. With a directory, `Path` names the exact output file relative to that directory; with a `FileInfo`, omit `Path`. `Format.Options.ColumnsByStep` must contain a non-empty, unique column list for each step written by the CSV target. A missing target step entry fails finalization. The target serializes mapped records in the declared column order and atomically replaces its destination during the scheduler's completion phase; multiple file targets are not a cross-file transaction.
 

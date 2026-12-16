@@ -2,7 +2,7 @@
 
 The `sqlserver`, `postgresql`, `mysql`, and `oracle` connectors read from and write to relational databases through caller-supplied ADO.NET connections. The engine opens a closed connection while a source reader or target batch is active and closes it again; it does not dispose the caller's connection. Target writes for the same connection are serialized.
 
-Put the live connection in `-Connections`; never put credentials or connection strings in the step definition.
+Put the live connection in `$Migration.Connections` or create it in `PreRun`. When calling `Invoke-M4dMigration` from PowerShell, you can pass the map with `-Connections` instead; never put credentials or connection strings in the step definition.
 
 ```powershell
 $connections = @{
@@ -22,7 +22,7 @@ A database source requires `Options.Query`, one read-only `SELECT` or `WITH` sta
 | `CountQuery` | `null` | Optional scalar count query using the same parameters. |
 | `CommandTimeoutSeconds` | `30` | ADO.NET command timeout; `0` disables the timeout. |
 
-When no positive `ExpectedRecordCount` is set, the engine normally derives progress from `SELECT COUNT(*) FROM (<Query>) AS __migration_count`. SQL Server sources without an explicit `CountQuery` skip this provider; SQL Server queries with `ORDER BY` cannot be wrapped, so set `CountQuery` or `ExpectedRecordCount` when you need a total. Oracle uses an unaliased derived table because Oracle does not accept `AS` for a table alias.
+When no positive `ExpectedRecordCount` is set, the engine can run a `COUNT(*)` query over your `Query` to show a progress total. Supply `CountQuery` when you want to control that count query. SQL Server sources need an explicit `CountQuery` to get a total; SQL Server queries with `ORDER BY` cannot be counted automatically, so set `CountQuery` or `ExpectedRecordCount` when you need a total. The count query receives the same named parameters as `Query`.
 
 | SQL result value | Type in the PowerShell mapping |
 |---|---|
@@ -44,7 +44,7 @@ Parameter placeholders depend on the provider:
 
 ## Target
 
-A database target requires `Target.Table`. `Target.Operation` is accepted for compatibility but database targets always use their configured key behavior; `KeyColumns` enables upsert, and no keys means insert-only.
+A database target requires `Target.Table`. `Target.Operation` is ignored for SQL database targets. `Options.KeyColumns` controls the write mode: with key columns, matching rows are updated or inserted using the provider's upsert syntax; without key columns, every record is inserted.
 
 | Option | Default | Description |
 |---|---:|---|

@@ -1,22 +1,30 @@
 # Binary values and sidecar files
 
-Migration records are mapped as PowerShell objects, but connectors expose a consistent set of logical values. A connector may preserve provider-native CLR types or serialize values through JSON; its connector guide documents the concrete representations.
+Rows are handled as PowerShell objects, but connectors do not all produce the same .NET types. The table below shows the common logical values and the PowerShell types you will usually see. Each connector guide lists the exact values that connector emits or accepts.
 
-| Logical value | Common .NET representation | Notes |
+| Logical value | Common PowerShell/.NET type | Notes |
 |---|---|---|
-| Null | `$null` | A missing field and an explicit null are connector-specific. |
+| Null | `$null` | Whether a missing field is treated as null depends on the connector. |
 | Boolean | `System.Boolean` | JSON booleans remain booleans. |
-| Integer | `System.Byte`, `Int16`, `Int32`, or `Int64` | The width depends on the source schema or provider. |
-| Decimal / approximate number | `System.Decimal`, `Single`, or `Double` | Preserve decimal values for money and exact quantities. |
+| Integer | `System.Int64`, or another integer type | Most connectors give whole numbers as `Int64`; a few keep a narrower integer type from the source schema. |
+| Decimal / approximate number | `System.Decimal`, `Single`, or `Double` | Use decimal values for money and exact quantities. |
 | Text | `System.String` | Includes identifiers that are not declared as GUIDs. |
-| Identifier | `System.Guid` or `System.String` | JSON/API sources commonly retain GUIDs as strings; typed file and database connectors can emit `Guid`. |
+| Identifier | `System.Guid` or `System.String` | JSON and API sources commonly keep GUIDs as strings; typed file and database connectors may produce `Guid` values. |
 | Date / date-time | `System.DateOnly`, `DateTime`, or `DateTimeOffset` | JSON and REST interfaces commonly represent these as ISO strings. |
-| Object / array | `IDictionary`/PowerShell hashtable and `IList`/array, or `JsonElement` | Nested JSON is connector-specific; map it to a target-supported shape explicitly. |
+| Object / array | Hashtable/array, or `JsonElement` | Nested JSON representation varies by connector; map it to a shape the target accepts. |
 | Binary content | `MigrationBinaryValue` | File-backed, streamable value used by binary-capable connectors. Some connectors also accept `byte[]`, streams, or Base64 strings at their boundary. |
 
-JSON transport can normalize CLR widths and representations: integer JSON values normally arrive as `Int64`, fractional values as `Double`, GUIDs as strings, and ISO-looking date/time strings may be parsed as `DateTime` by PowerShell's default `ConvertFrom-Json` behavior. Use explicit conversions in mappings when a target requires a specific CLR type or when preserving an input timestamp's original text/offset matters.
+## What conversions can do to values
 
-`MigrationBinaryValue` keeps the bytes in run-scoped disk staging. Its transport descriptor, not its content, crosses persisted migration batches. A mapping can pass the value unchanged, replace it, or use its stream and transformation helpers. See [`New-M4dMigrationBinaryValue`](../cmdlets/new-migration-binary-value.md) for Base64 encode/decode, stream-backed JSON serialization, MIME detection, and creating replacement values.
+As a value moves from a connector, through a PowerShell mapping, and into a stored batch, its .NET type can change even when the value looks the same. Keep these common conversions in mind and cast explicitly when a target needs a specific type:
+
+- Whole numbers from JSON and most connectors typically arrive as `Int64`; fractional numbers arrive as `Double`.
+- GUIDs stored as text arrive as `String`. Convert them with `[guid]$row.Id` when a target needs a `Guid`.
+- PowerShell's JSON parsing may turn ISO-looking date/time text into a `DateTime`. Leave the value as a string, or parse and format it explicitly (for example with `[datetimeoffset]` or `ToString('o')`), when you need to preserve the original text or offset.
+- To force a type in a mapping, cast the value, for example `[int]$row.Count`, `[decimal]$row.Amount`, `[guid]$row.Id`, or `[datetime]::Parse($row.DateText)`. Then check the target connector's accepted-value table.
+- Some connectors accept only their documented types at their boundary. Convert nested objects or arrays deliberately instead of assuming the target will understand a connector-specific shape.
+
+`MigrationBinaryValue` keeps the bytes in run-scoped disk staging. Its transport descriptor, not its content, crosses persisted migration batches. A mapping can pass the value unchanged, replace it, or use its stream and transformation helpers. See [`New-M4dMigrationBinaryValue`](../cmdlets/new-migration-binary-value.md) for Base64 encode/decode, stream-backed JSON helpers, MIME detection, and creating replacement values.
 
 ## Sidecar files for structured outputs
 
@@ -57,7 +65,7 @@ Target = @{
 }
 ```
 
-By default, the source resolver accepts only relative paths that remain under the structured source file's directory. Optional `Source.ResolveBinaryReference` and `Target.CreateBinaryReference` scriptblocks customize reference resolution and naming:
+By default, the source resolver accepts only relative paths that remain under the structured source file's directory. Optional `Source.ResolveBinaryReference` and `Target.CreateBinaryReference` scriptblocks customize reference resolution and naming. This example reads attachments from a shared `attachments` folder beside the CSV and writes target sidecars grouped by record ID:
 
 ```powershell
 Source = @{
@@ -74,9 +82,10 @@ Source = @{
     Key = 'Id'
     ResolveBinaryReference = {
         param($Reference, $Row, $ColumnName, $Context)
-        [System.IO.Path]::Combine(
-            [System.IO.Path]::GetDirectoryName($Context.SourcePath),
-            $Reference)
+        # References are plain file names stored in a shared attachments folder.
+        $sourceDirectory = [System.IO.Path]::GetDirectoryName($Context.SourcePath)
+        $attachmentsDirectory = [System.IO.Path]::Combine($sourceDirectory, 'attachments')
+        [System.IO.FileInfo]::new([System.IO.Path]::Combine($attachmentsDirectory, $Reference))
     }
 }
 
@@ -93,7 +102,15 @@ Target = @{
     Path = 'records.csv'
     CreateBinaryReference = {
         param($Row, $ColumnName, $Value, $DefaultRelativePath, $Context)
-        $DefaultRelativePath
+        # Group each record's attachments under its Id and keep the original file name.
+        $recordId = if ($null -ne $Row['Id']) { [string]$Row['Id'] } else { [string]$Context.RecordIndex }
+        $fileName = if ([string]::IsNullOrWhiteSpace([string]$Value.FileName)) {
+            'attachment.bin'
+        }
+        else {
+            [System.IO.Path]::GetFileName([string]$Value.FileName)
+        }
+        [System.IO.Path]::Combine('files', $recordId, $fileName)
     }
 }
 ```
@@ -106,7 +123,7 @@ Sidecar files are streamed from staging and are written before the structured fi
 
 The shared logical types above are not a promise that every connector accepts every value. See the source and target connector guides for the concrete emitted and accepted type tables. Particularly important differences include:
 
-- CSV defaults to text and uses `Format.Options.ColumnTypes` to produce typed CLR values; a `Format.Options.BinaryColumns` path remains text until the source resolves it.
+- CSV defaults to text and uses `Format.Options.ColumnTypes` to produce typed values; a `Format.Options.BinaryColumns` path remains text until the source resolves it.
 - JSON Lines follows JSON scalar, object, array, and null semantics. JSON itself has no date, GUID, or binary type.
 - Parquet requires an explicit output schema and preserves its declared primitive types; its `binary` fields use Base64 strings, while sidecar references use `string` or `json`.
 - Relational connectors map values according to provider and SQL schema. File-backed `MigrationBinaryValue` support is connector-specific and is not equivalent to a SQL `BLOB`/`BYTEA` value.

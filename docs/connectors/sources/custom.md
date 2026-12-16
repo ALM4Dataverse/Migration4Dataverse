@@ -30,7 +30,7 @@ Source = @{
 }
 ```
 
-`Callback` receives the runtime connection, prior cursor (`$null` on first call), configured page size, step ID, path argument, and a binary context with `StagingRoot`. The path is the configured `Path`, or an empty string when `Path` is omitted. The sixth argument is optional for existing callbacks. It must emit exactly one page object:
+`Callback` receives the runtime connection, prior cursor (`$null` on first call), configured page size, step ID, path argument, and a binary context with `StagingRoot`. The path is the configured `Path`, or an empty string when `Path` is omitted. It must emit exactly one page object. If you are upgrading an older callback that declared only five parameters, see [upgrade notes](../../upgrade-notes.md#custom-source-callbacks) before adding binary-value creation.
 
 - `Records`: required array of record objects.
 - `Done`: required Boolean.
@@ -58,7 +58,7 @@ When no positive `ExpectedRecordCount` is configured, the optional `CountCallbac
 | `Callback` | Yes | — | Scriptblock implementing the page protocol. |
 | `CountCallback` | No | — | Optional lightweight count query that returns one non-negative integer. |
 | `PageSize` | No | `100` | Positive maximum number of records returned by a page. |
-| `Modules` | No | `[]` | Module names or paths imported in the embedded runspace pool. |
-| `MaxConcurrency` | No | `1` | Accepted positive integer. This field does not configure a source-specific callback semaphore; each source enumeration fetches its pages sequentially. |
+| `Modules` | No | `[]` | Module names or paths imported into the migration's isolated PowerShell sessions. |
+| `MaxConcurrency` | No | `1` | Accepted for compatibility but ignored for source callbacks: each source enumeration always fetches its pages sequentially, one at a time. |
 
 The page cursor is local to one enumeration, not the scheduler checkpoint. On resume, the callback may restart at the beginning, but records are replayed only through the latest durably enqueued source key; pending and in-flight batches are read from their stored payloads. Return records in a stable order by `Source.Key` and make the callback deterministic and replayable. A source capable of seeking directly to the checkpoint key may avoid rereading earlier pages.
