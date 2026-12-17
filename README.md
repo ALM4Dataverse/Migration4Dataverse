@@ -28,6 +28,13 @@ Migrations run locally without SSIS, a separate SQL Server, or an Azure-hosted e
 > [!NOTE]
 > This is a single-machine migration tool, not a distributed scale-out platform.
 
+## How It Compares
+
+Migration4Dataverse is one option among built-in import tools, SSIS with a Dataverse
+connector such as KingswaySoft, Scribe, cloud ETL services, and custom scripts. See
+[how it compares and common questions](./docs/README.md#how-it-compares) in the
+documentation for when each approach fits and what to consider before choosing it.
+
 ## Features
 
 - Process records incrementally with bounded queues and parallel workers; stream large files through disk-backed staging instead of buffering whole values in memory.
